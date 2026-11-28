@@ -167,7 +167,7 @@ public sealed class RemoteJellyfinClient : IDisposable
     }
 
     /// <summary>
-    /// Returns the session token to send in the X-Emby-Token header, logging in when there is no cached one.
+    /// Returns the session token to send in the Authorization header, logging in when there is no cached one.
     /// </summary>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The session token.</returns>
@@ -278,7 +278,9 @@ public sealed class RemoteJellyfinClient : IDisposable
         {
             if (token.Length > 0)
             {
-                request.Headers.TryAddWithoutValidation("X-Emby-Token", token);
+                request.Headers.TryAddWithoutValidation(
+                    "Authorization",
+                    $"{BuildAuthorizationHeader()}, Token=\"{token}\"");
             }
 
             return await httpClient.SendAsync(request, completionOption, cancellationToken).ConfigureAwait(false);

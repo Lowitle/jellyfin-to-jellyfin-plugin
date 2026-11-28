@@ -166,7 +166,25 @@ public sealed class RemoteJellyfinClientTests
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            var token = request.Headers.TryGetValues("X-Emby-Token", out var values) ? values.FirstOrDefault() : null;
+            Assert.False(request.Headers.Contains("X-Emby-Token"));
+            Assert.False(request.Headers.Contains("X-Emby-Authorization"));
+
+            var authorization = request.Headers.TryGetValues(
+                "Authorization", out var values)
+                ? values.Single()
+                : string.Empty;
+
+            Assert.StartsWith(
+                RemoteJellyfinClient.BuildAuthorizationHeader(),
+                authorization,
+                StringComparison.Ordinal);
+
+            var match = System.Text.RegularExpressions.Regex.Match(
+                authorization, ", Token=\"([^\"]+)\"$");
+
+            var token = match.Success
+                ? match.Groups[1].Value
+                : null;
             var body = request.Content?.ReadAsStringAsync(cancellationToken).GetAwaiter().GetResult();
             _requests.Add(new RequestRecord(request.Method.Method, request.RequestUri!.PathAndQuery, token, body));
 
